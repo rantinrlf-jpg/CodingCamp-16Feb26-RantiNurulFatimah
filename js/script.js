@@ -4,131 +4,124 @@ const addBtn = document.getElementById("addBtn");
 const taskTable = document.getElementById("taskTable");
 const deleteAllBtn = document.getElementById("deleteAllBtn");
 const filterBtn = document.getElementById("filterBtn");
+const taskCounter = document.getElementById("taskCounter");
+const progressBar = document.getElementById("progressBar");
+const toast = document.getElementById("toast");
+const themeToggle = document.getElementById("themeToggle");
 
 let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
 let showCompletedOnly = false;
 
-/* ===============================
-   SAVE TO LOCAL STORAGE
-================================ */
-function saveToLocalStorage() {
+/* SAVE */
+function save() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
-/* ===============================
-   ADD TASK
-================================ */
-addBtn.addEventListener("click", function () {
+/* TOAST */
+function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2000);
+}
 
-    const taskText = taskInput.value.trim();
-    const taskDate = dateInput.value;
+/* UPDATE COUNTER & PROGRESS */
+function updateStats() {
+    const total = tasks.length;
+    const completed = tasks.filter(t => t.completed).length;
 
-    if (taskText === "" || taskDate === "") {
-        alert("Task and Date must be filled!");
+    taskCounter.textContent = `${total} Tasks`;
+    progressBar.style.width = total === 0 ? "0%" : `${(completed/total)*100}%`;
+}
+
+/* ADD TASK */
+addBtn.addEventListener("click", () => {
+    const text = taskInput.value.trim();
+    const date = dateInput.value;
+
+    if (!text || !date) {
+        showToast("Please fill all fields!");
         return;
     }
 
-    const task = {
+    tasks.push({
         id: Date.now(),
-        text: taskText,
-        date: taskDate,
+        text,
+        date,
         completed: false
-    };
+    });
 
-    tasks.push(task);
-
-    saveToLocalStorage();
-    renderTasks();
-
+    save();
+    render();
+    showToast("Task added!");
     taskInput.value = "";
     dateInput.value = "";
 });
 
-/* ===============================
-   RENDER TASKS
-================================ */
-function renderTasks() {
-
+/* RENDER */
+function render() {
     taskTable.innerHTML = "";
 
-    // SORT BY DATE (TERDEKAT DULU)
-    tasks.sort((a, b) => new Date(a.date) - new Date(b.date));
+    tasks.sort((a,b)=> new Date(a.date) - new Date(b.date));
 
-    let filteredTasks = showCompletedOnly
-        ? tasks.filter(task => task.completed)
+    let filtered = showCompletedOnly
+        ? tasks.filter(t=>t.completed)
         : tasks;
 
-    if (filteredTasks.length === 0) {
-        taskTable.innerHTML = `
-            <tr>
-                <td colspan="4">No task found</td>
-            </tr>
-        `;
+    if(filtered.length===0){
+        taskTable.innerHTML = `<tr><td colspan="4">No task found</td></tr>`;
+        updateStats();
         return;
     }
 
-    filteredTasks.forEach(task => {
-
+    filtered.forEach(task=>{
         const row = document.createElement("tr");
-
         row.innerHTML = `
-            <td class="${task.completed ? 'completed' : ''}">
-                ${task.text}
-            </td>
+            <td class="${task.completed?'completed':''}">${task.text}</td>
             <td>${task.date}</td>
-            <td>${task.completed ? "Completed" : "Pending"}</td>
+            <td>${task.completed?'Completed':'Pending'}</td>
             <td>
-                <button onclick="toggleTask(${task.id})">✔</button>
-                <button onclick="deleteTask(${task.id})">X</button>
+                <button onclick="toggle(${task.id})">✔</button>
+                <button onclick="removeTask(${task.id})">✖</button>
             </td>
         `;
-
         taskTable.appendChild(row);
     });
+
+    updateStats();
 }
 
-/* ===============================
-   TOGGLE COMPLETE
-================================ */
-function toggleTask(id) {
-    tasks = tasks.map(task =>
-        task.id === id
-            ? { ...task, completed: !task.completed }
-            : task
-    );
-
-    saveToLocalStorage();
-    renderTasks();
+/* TOGGLE */
+function toggle(id){
+    tasks = tasks.map(t=> t.id===id ? {...t, completed:!t.completed} : t);
+    save();
+    render();
 }
 
-/* ===============================
-   DELETE TASK
-================================ */
-function deleteTask(id) {
-    tasks = tasks.filter(task => task.id !== id);
-
-    saveToLocalStorage();
-    renderTasks();
+/* DELETE */
+function removeTask(id){
+    tasks = tasks.filter(t=>t.id!==id);
+    save();
+    render();
+    showToast("Task deleted!");
 }
 
-/* ===============================
-   DELETE ALL
-================================ */
-deleteAllBtn.addEventListener("click", function () {
-    tasks = [];
-    saveToLocalStorage();
-    renderTasks();
+/* DELETE ALL */
+deleteAllBtn.addEventListener("click", ()=>{
+    tasks=[];
+    save();
+    render();
 });
 
-/* ===============================
-   FILTER COMPLETED
-================================ */
-filterBtn.addEventListener("click", function () {
-    showCompletedOnly = !showCompletedOnly;
-    renderTasks();
+/* FILTER */
+filterBtn.addEventListener("click", ()=>{
+    showCompletedOnly=!showCompletedOnly;
+    render();
 });
 
-/* ===============================
-   LOAD SAAT PERTAMA DIBUKA
-================================ */
-renderTasks();
+/* THEME */
+themeToggle.addEventListener("click", ()=>{
+    document.body.classList.toggle("light");
+});
+
+/* INIT */
+render();
